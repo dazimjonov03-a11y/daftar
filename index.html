@@ -22,6 +22,13 @@ body{margin:0} img{max-width:100%} [hidden]{display:none!important}
 .rbig{width:100%;height:auto;display:block;touch-action:pan-y}
 .rstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.rstats div{background:var(--bg);border-radius:10px;padding:8px 10px}.rstats small{display:block;color:var(--muted);font-size:11.5px}.rstats b{font-size:14px}
 .rrow{gap:10px}.rrow .rsp{flex:none}.rrow .rch{min-width:64px;text-align:right}.rrow.on{outline:2px solid var(--accent);outline-offset:-2px}
+.zsec .zgrp+.zgrp{border-top:1px solid var(--line)}
+.zday{display:flex;justify-content:space-between;align-items:baseline;padding:10px 14px 4px;font-size:13px;color:var(--muted)}.zday b{color:var(--ink);font-size:14px}
+.zday.late b,.zrow.late b{color:var(--bad)}
+.zrow{gap:8px}.zbtns{display:flex;gap:6px;align-items:center;flex:none}
+.zline{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:0 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:inherit;font:inherit;cursor:pointer}
+.zline span:nth-child(2){flex:1;display:flex;flex-direction:column}.zline small{color:var(--muted)}.zline.late{border-color:var(--bad)}.zline .zlate{color:var(--bad)}.zline svg{width:20px;height:20px}.zgo{font-size:22px;color:var(--muted)}
+.zst{font-size:12px;padding:3px 8px;border-radius:99px;background:var(--line);flex:none}.zst.done{color:var(--ok)}.zst.cancel{color:var(--muted);text-decoration:line-through}
 </style>
 <title>Chuchvara daftari</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Onest:wght@400;500;600;700&display=swap">
@@ -650,9 +657,9 @@ const logEv = (act, kind, text, was) => { const P = PW(); if (P && P.log) P.log(
 const TPERM = { d: "sales", p: "sales", r: "sales", m: "prod", b: "stock", B: "stock", u: "stock", x: "exp", w: "wages", v: "wages", f: "firma", g: "firma", h: "firma" };
 const canT = t => can(TPERM[t]);
 const PERMS = [["all", "To'liq huquq: hamma bo'limlar, hisobot, narxlar, o'chirish"], ["sales", "Do'konlar: yuk, to'lov, vozvrat, qarzlar"], ["firma", "Firma: firma do'konlari, yuk, to'lov, vozvrat"], ["prod", "Ishlab chiqarish"], ["stock", "Xomashyo: xarid va sarf"], ["exp", "Xarajatlar"], ["wages", "Ishchilar va ish haqi"]];
-const VIEWOK = { bugun: () => true, dokonlar: () => can("sales"), yonalish: () => can("sales") && canRoute(), firma: () => can("firma"), sklad: () => can("prod") || can("stock"), xomashyo: () => can("stock"), ishchilar: () => can("wages"), xarajatlar: () => can("exp"), hisobot: isOwner, nazorat: isBoss, tarix: isBoss, sozlama: () => isOwner() || !!PW() };
+const VIEWOK = { bugun: () => true, dokonlar: () => can("sales"), zakaz: () => can("sales"), yonalish: () => can("sales") && canRoute(), firma: () => can("firma"), sklad: () => can("prod") || can("stock"), xomashyo: () => can("stock"), ishchilar: () => can("wages"), xarajatlar: () => can("exp"), hisobot: isOwner, nazorat: isBoss, tarix: isBoss, sozlama: () => isOwner() || !!PW() };
 const QUICK = [["f", "+", "Yuk berdim"], ["g", "$", "Pul oldim"], ["h", "↩", "Vozvrat"], ["d", "+", "Yuk berdim"], ["p", "$", "Pul oldim"], ["r", "↩", "Vozvrat"], ["m", "✓", "Mahsulot chiqdi"], ["b", "▣", "Xomashyo oldim"], ["B", "$", "Ta'minotchiga pul"], ["u", "−", "Xomashyo sarfi"], ["x", "−", "Xarajat"], ["v", "→", "Ishchiga pul"]];
-const VIEWS = [["bugun", "Bugun"], ["dokonlar", "Do'konlar"], ["yonalish", "Yo'nalish"], ["firma", "Firma"], ["sklad", "Sklad"], ["xomashyo", "Xomashyo"], ["ishchilar", "Ishchilar"], ["xarajatlar", "Xarajatlar"], ["hisobot", "Hisobot"], ["nazorat", "Nazorat"], ["tarix", "Tarix"], ["sozlama", "Sozlamalar"]];
+const VIEWS = [["bugun", "Bugun"], ["dokonlar", "Do'konlar"], ["zakaz", "Zakazlar"], ["yonalish", "Yo'nalish"], ["firma", "Firma"], ["sklad", "Sklad"], ["xomashyo", "Xomashyo"], ["ishchilar", "Ishchilar"], ["xarajatlar", "Xarajatlar"], ["hisobot", "Hisobot"], ["nazorat", "Nazorat"], ["tarix", "Tarix"], ["sozlama", "Sozlamalar"]];
 
 const S = {
   db: null, dl: null, noDb: false, ready: false, slow: false, stale: false, canWrite: true, dead: false,
@@ -1413,7 +1420,7 @@ function viewXomashyoJ() {
    ref/routes → e.cfg = { areas: [{ id, name, loc }], routes: [{ id, name, areas: [areaId], order: [shopId] }] }
    Do'konda: hudud = qo'lda tanlangan hudud id (bo'lmasa — lokatsiyaga eng yaqin hudud markazi). */
 Object.assign(IC, { pin: '<path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>', route: '<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8a4 4 0 0 0 0-8H8a4 4 0 0 1 0-8h8"/>', up: '<path d="m18 15-6-6-6 6"/>', dn: '<path d="m6 9 6 6 6-6"/>' });
-TABIC.yonalish = "route";
+TABIC.yonalish = "route"; TABIC.zakaz = "tag";
 const canRoute = () => !PW() || isBoss() || !!PW().route;
 const RCFG = () => { const c = (S.ref.routes || {}).cfg || {}; return { areas: Array.isArray(c.areas) ? c.areas : [], routes: Array.isArray(c.routes) ? c.routes : [] }; };
 const km = (a, b) => { const R = 6371, dLa = (b.lat - a.lat) * Math.PI / 180, dLo = (b.lng - a.lng) * Math.PI / 180, x = Math.sin(dLa / 2) ** 2 + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
@@ -1807,6 +1814,73 @@ function viewXarajatlar() {
   <p class="hint">Xomashyo xaridi Sklad bo'limida, ish haqi Ishchilar bo'limida yoziladi. Hammasi Hisobot bo'limida jamlanadi.</p>`;
 }
 
+/* ---------- Zakazlar (oldindan buyurtma). Alohida "z" yozuvlari: qarz, sklad va hisobotga ta'sir qilmaydi. ---------- */
+const ZST = { open: "Kutilmoqda", done: "Yetkazildi", cancel: "Bekor qilindi" };
+function saveOrder(o, ex) {
+  const id = ex ? ex.id : newId(), ym = o.d.slice(0, 7), docId = ex && ex._doc.startsWith(ym + "_z") ? ex._doc : pickShard(ym, "z");
+  return (async () => { if (ex && ex._doc !== docId) await put("j", ex._doc, id, null); await put("j", docId, id, o); })();
+}
+const setOrder = (z, patch) => saveOrder({ ...Object.fromEntries(Object.entries(z).filter(([k]) => !["id", "_doc"].includes(k))), ...patch }, z);
+const dayLbl = d => { const n = Math.round((new Date(d + "T12:00:00") - new Date(today() + "T12:00:00")) / 864e5); return n === 0 ? "Bugun" : n === 1 ? "Ertaga" : n === 2 ? "Indinga" : n < 0 ? dm(d) + " — kechikdi" : dm(d); };
+function zakazLine() {
+  const L = (S.orders || []).filter(z => z.st === "open"); if (!L.length) return "";
+  const t0 = today(), late = L.filter(z => z.d < t0), soon = L.filter(z => z.d >= t0 && z.d <= addD(t0, 1)), sum = a => fq(a.reduce((x, z) => x + (+z.q || 0), 0));
+  const parts = [];
+  if (late.length) parts.push(`<b class="zlate">${late.length} ta kechikkan</b>`);
+  const td = L.filter(z => z.d === t0), tm = L.filter(z => z.d === addD(t0, 1));
+  if (td.length) parts.push(`Bugun ${td.length} ta · ${sum(td)} pachka`);
+  if (tm.length) parts.push(`Ertaga ${tm.length} ta · ${sum(tm)} pachka`);
+  if (!parts.length) parts.push(`Kelgusi ${L.length} ta zakaz`);
+  return `<button type="button" class="zline ${late.length ? "late" : ""}" data-nav="zakaz"><span>${ic("tag")}</span><span><b>Zakazlar</b><small>${parts.join(" · ")}</small></span><span class="zgo">›</span></button>`;
+}
+function viewZakaz() {
+  const L = (S.orders || []).filter(z => z.st === "open").sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : (a.ts || 0) - (b.ts || 0));
+  const groups = {}; for (const z of L) (groups[z.d] = groups[z.d] || []).push(z);
+  const unit = runit("products", Object.keys(S.ref.products)[0]) || "pachka";
+  const body = L.length ? Object.entries(groups).map(([d, zs]) => { const late = d < today(), tot = zs.reduce((a, z) => a + (+z.q || 0), 0);
+    return `<div class="zgrp"><div class="zday ${late ? "late" : ""}"><b>${dayLbl(d)}</b><span>${zs.length} ta do'kon · ${fq(tot)} ${esc(unit)}</span></div>
+      ${zs.map(z => `<div class="row zrow ${late ? "late" : ""}"><span class="row-main"><b>${esc(rname("shops", z.s))}</b><small>${fq(z.q)} ${esc(unit)}${z.n ? " · " + esc(z.n) : ""}${z.by ? " · " + esc(z.by) : ""}</small></span>
+        ${S.canWrite ? `<span class="zbtns"><button type="button" class="btn small primary" data-zdeliver="${z.id}">Berildi</button><button type="button" class="icon-btn" data-zedit="${z.id}" aria-label="Zakazni ochish">⋯</button></span>` : ""}</div>`).join("")}</div>`; }).join("")
+    : `<div class="empty">Kelgusi zakaz yo'q. Do'kon 2–3 kun oldin buyurtma bersa, shu yerga yozib qo'ying.</div>`;
+  const H = (S.orders || []).filter(z => z.st !== "open").sort((a, b) => (b.dd || b.d) < (a.dd || a.d) ? -1 : 1).slice(0, 30);
+  const hist = H.length ? `<div class="sec"><h2>Tarix</h2><div class="list">${H.map(z => `<div class="row zrow"><span class="row-main"><b>${esc(rname("shops", z.s))}</b><small>${dm(z.d)} · ${fq(z.q)} ${esc(unit)}${z.n ? " · " + esc(z.n) : ""}</small></span><span class="zst ${z.st}">${ZST[z.st]}${z.dd && z.dd !== z.d ? " " + dm(z.dd) : ""}</span></div>`).join("")}</div></div>` : "";
+  return `<div class="head"><h1>Zakazlar</h1>${W(`<button type="button" class="btn primary" data-zadd>+ Zakaz yozish</button>`)}</div>
+    <div class="sec zsec"><h2>Kelgusi</h2><div class="list">${body}</div>
+    <p class="hint">Zakaz faqat eslatma: qarz, sklad va hisobotga ta'sir qilmaydi. Yuk olib borilganda «Berildi»ni bosing — odatdagi yuk oynasi to'ldirilgan holda ochiladi va saqlangach zakaz yopiladi.</p></div>${hist}`;
+}
+function orderForm(z) {
+  const prods = active("products");
+  let b = inp("z-d", "Qaysi kunga", z ? z.d : addD(today(), 1), 'type="date" required')
+    + sel("z-s", "Do'kon", [["", "Do'konni tanlang"], ...active("shops", z && z.s).map(([id, s]) => [id, s.name])], z ? z.s : "")
+    + (prods.length > 1 ? sel("z-p", "Mahsulot", prods.map(([id, p]) => [id, p.name]), z ? z.p : prods[0][0]) : "")
+    + inp("z-q", "Necha " + (runit("products", prods[0]?.[0]) || "pachka"), z ? z.q : "", 'inputmode="decimal" required placeholder="0"')
+    + inp("z-n", "Izoh", z ? z.n || "" : "", 'placeholder="Masalan: ertalab olib keling"');
+  if (z) b += `<p class="hint">Holati: <b>${ZST[z.st] || ""}</b></p>`;
+  openForm({
+    title: z ? "Zakaz" : "Yangi zakaz", body: b,
+    delText: "Zakazni bekor qilish",
+    onDelete: z && z.st === "open" ? async () => { await setOrder(z, { st: "cancel" }); logEv("edit", "Zakaz", "Bekor: " + rname("shops", z.s)); } : null,
+    submit: async () => {
+      const o = { d: $("#z-d").value, s: $("#z-s").value, q: num($("#z-q").value), n: $("#z-n").value.trim(), st: z ? z.st : "open", ts: z?.ts || Date.now() };
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(o.d)) throw "Sanani kiriting.";
+      if (!o.s) throw "Do'konni tanlang.";
+      if (!(o.q > 0)) throw "Miqdorni kiriting.";
+      o.p = $("#z-p") ? $("#z-p").value : (prods[0]?.[0] || "");
+      if (PW()) o.by = z?.by || PW().name;
+      await saveOrder(o, z);
+      logEv(z ? "edit" : "add", "Zakaz", rname("shops", o.s) + ": " + fq(o.q) + " · " + dm(o.d));
+    }
+  });
+}
+document.addEventListener("click", ev => {
+  const el = ev.target.closest("[data-zadd],[data-zedit],[data-zdeliver]"); if (!el) return;
+  ev.stopPropagation();
+  const ds = el.dataset, z = (S.orders || []).find(x => x.id === (ds.zedit || ds.zdeliver));
+  if ("zadd" in ds) orderForm(null);
+  else if ("zedit" in ds && z) orderForm(z);
+  else if ("zdeliver" in ds && z) entryForm("d", { s: z.s, i: [{ p: z.p || Object.keys(S.ref.products)[0], q: z.q }], _ord: z.id });
+}, true);
+
 /* ---------- Do'konlar reytingi (Hisobot ichida) ---------- */
 const RTF = [["hafta", "Hafta"], ["oy", "Oy"], ["3oy", "3 oy"], ["yil", "Yil"]];
 const RSRT = [["up", "Eng tez o'sayotgan"], ["down", "Tushayotgan"], ["vol", "Eng ko'p olgan"], ["late", "Uzoq buyurtma bermagan"]];
@@ -2138,7 +2212,7 @@ function invForm(id) {
     }
   });
 }
-const VIEWFN = { yonalish: viewYonalish, bugun: viewBugun, dokonlar: viewDokonlar, firma: viewFirma, sklad: viewSklad, xomashyo: viewXomashyo, nazorat: viewNazorat, ishchilar: viewIshchilar, xarajatlar: viewXarajatlar, hisobot: viewHisobot, tarix: viewTarix, sozlama: viewSozlama };
+const VIEWFN = { zakaz: viewZakaz, yonalish: viewYonalish, bugun: viewBugun, dokonlar: viewDokonlar, firma: viewFirma, sklad: viewSklad, xomashyo: viewXomashyo, nazorat: viewNazorat, ishchilar: viewIshchilar, xarajatlar: viewXarajatlar, hisobot: viewHisobot, tarix: viewTarix, sozlama: viewSozlama };
 
 function render() {
   applySkin();
@@ -2157,6 +2231,7 @@ function render() {
   if (!S.ready) { v.innerHTML = `<div class="card"><h1>Daftar ochilmoqda…</h1><p class="hint">${S.slow ? "Ma'lumotlarga hozircha ulanib bo'lmayapti. Internetni tekshiring, sahifa o'zi qayta urinadi." : "Do'konlar, qarzlar va bugungi yozuvlar shu yerda chiqadi."}</p></div>`; return; }
   compute();
   v.innerHTML = VIEWFN[S.view]();
+  if (S.view === "bugun" && can("sales") && S.ref && zakazLine()) { const h = v.querySelector(".head"); if (h) h.insertAdjacentHTML("afterend", zakazLine()); }
   if (S.view === "bugun" && canBackup() && S.entries.length) { const ag = backupAge(); if (ag == null || ag >= 7) v.insertAdjacentHTML("afterbegin", `<div class="bkban"><span>${ag == null ? "Hali zaxira nusxa olinmagan" : "Oxirgi zaxiradan " + ag + " kun o'tdi"}<small>Ma'lumot yo'qolmasligi uchun haftada bir marta zaxira oling.</small></span><button type="button" class="btn small primary" data-backup="xlsx">Zaxira olish</button></div>`); }
   if (JON()) countUp(v);
   chromeJ();
@@ -2219,14 +2294,15 @@ async function start() {
     S.ref = ref; got("ref", snap.metadata);
   }, onDead);
   db.collection("j").onSnapshot(snap => {
-    const arr = []; S.jSize = {};
+    const arr = [], ords = []; S.jSize = {};
     for (const doc of snap.docs) {
       const data = doc.data() || {}, t = doc.id.split("_")[1];
       S.known.add("j/" + doc.id); S.jSize[doc.id] = JSON.stringify(data).length;
-      if (TYPES[t]) for (const [id, e] of Object.entries(data.e || {})) if (e && e.d) arr.push({ ...e, id, t, _doc: doc.id });
+      if (TYPES[t]) { for (const [id, e] of Object.entries(data.e || {})) if (e && e.d) arr.push({ ...e, id, t, _doc: doc.id }); }
+      else if (t === "z") { for (const [id, e] of Object.entries(data.e || {})) if (e && e.d) ords.push({ ...e, id, _doc: doc.id }); }
     }
     arr.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : (a.ts || 0) - (b.ts || 0));
-    S.entries = arr; got("j", snap.metadata);
+    S.entries = arr; S.orders = ords; got("j", snap.metadata);
   }, onDead);
   db.collection("img").onSnapshot(snap => {
     const m = {}; for (const doc of snap.docs) { S.known.add("img/" + doc.id); const a = (doc.data() || {}).e?.a; if (a) m[doc.id] = a; }
@@ -2375,7 +2451,10 @@ function entryForm(t, init = {}, ex = null) {
       o.n = $("#f-n").value.trim();
       if (PW()) { if (!ex) o.by = PW().name; else { if (ex.by) o.by = ex.by; o.eb = PW().name; } }
       await saveEntry(t, o, ex);
+      if (!ex && t === "d" && init && init._ord) { const zo = (S.orders || []).find(x => x.id === init._ord); if (zo) await setOrder(zo, { st: "done", dd: o.d }); }
+      const zOpen = !ex && t === "d" && !(init && init._ord) && (S.orders || []).find(z => z.st === "open" && z.s === o.s && Math.abs((new Date(z.d) - new Date(o.d)) / 864e5) <= 3);
       if (!ex && "df".includes(t)) { let off = false; try { off = !!localStorage.getItem("daftar-rc-off"); } catch (x) {} if (!off) F.next = () => receiptShow(Object.assign({ t }, o), t); }
+      if (zOpen) { const prev = F.next; F.next = () => openForm({ title: "Zakazni yopaymi?", saveText: "Ha, yopilsin", body: `<p>«${esc(rname("shops", zOpen.s))}» do'konining <b>${dm(zOpen.d)}</b> kunga <b>${fq(zOpen.q)} pachka</b> zakazi ochiq turibdi.</p><p class="hint">Hozir yozgan yukingiz shu zakaz bo'lsa — yoping. Boshqa yuk bo'lsa, oynani yopib qo'ying.</p>`, submit: async () => { await setOrder(zOpen, { st: "done", dd: o.d }); if (prev) F.next = prev; } }); }
       logEv(ex ? "edit" : "add", isP ? "Ta'minotchiga to'lov" : TYPES[t].label, sumText(Object.assign({ t }, o)), ex ? sumText(ex) : "");
     }
   });
@@ -2445,6 +2524,14 @@ function refForm(cat, id) {
       if ($("#r-price")) o.price = num($("#r-price").value);
       if (x.br) o.br = x.br;
       if ($("#r-hudud")) { if ($("#r-hudud").value) o.hudud = $("#r-hudud").value; } else if (x.hudud) o.hudud = x.hudud;
+      if (shopLike) {
+        const nm = v => String(v || "").toLowerCase().replace(/[\s'`ʻʼ‘’".,-]/g, "");
+        const same = Object.entries(S.ref[cat]).find(([k, v]) => v && k !== id && nm(v.name) === nm(o.name));
+        if (same) throw same[1].del ? `«${same[1].name}» nomli do'kon o'chirilganlar orasida bor. Boshqa nom bering yoki eski do'konni qayta tiklang.` : `«${same[1].name}» nomli do'kon allaqachon bor. Ikkinchi marta ochilmaydi.`;
+        const ph = String(o.phone || "").replace(/\D/g, "").slice(-9);
+        const twin = ph.length === 9 && Object.entries(S.ref[cat]).find(([k, v]) => v && !v.del && k !== id && String(v.phone || "").replace(/\D/g, "").slice(-9) === ph);
+        if (twin && F._phOk !== ph) { F._phOk = ph; throw `Bu telefon «${twin[1].name}» do'konida ham bor. Bitta egasining bir nechta do'koni bo'lsa, «Saqlash»ni yana bir marta bosing.`; }
+      }
       const rid = id || newId();
       await put("ref", cat, rid, o);
       if (shopLike) await savePhoto(rid);

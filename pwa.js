@@ -5,7 +5,7 @@
   const gate = $("gate"), msg = $("gateMsg"), form = $("gateForm"), btn = $("g-btn");
   const never = new Promise(() => {});
   const cfg = window.FIREBASE_CONFIG;
-  const TYPES = { sales: ["d", "p", "r"], firma: ["f", "g", "h"], prod: ["m"], stock: ["b", "u"], exp: ["x"], wages: ["w", "v"] };
+  const TYPES = { sales: ["d", "p", "r", "z"], firma: ["f", "g", "h"], prod: ["m"], stock: ["b", "u"], exp: ["x"], wages: ["w", "v"] };
   const REFS = { shops: "sales", fshops: "firma", materials: "stock", workers: "wages", routes: "sales" };
   const PWA = window.DAFTAR_PWA = { email: "", name: "", uid: "", owner: false, full: false, perms: [], users: [],
     logout() { firebase.auth().signOut().then(() => { try { history.replaceState(null, "", location.pathname); } catch (e) {} location.reload(); }); } };
